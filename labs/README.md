@@ -1,8 +1,8 @@
 # Backlog Automation Labs
 
-Three hands-on labs for automating Azure DevOps backlogs with PowerShell. Each one is self-contained: clone the repo, point the lab's config at your own organization, and run it. The sample data is generic.
+These labs are a hands-on way to get familiar with Azure DevOps pipelines for backlog management. Creating the same set of work items by hand for every new initiative or onboarding is slow and easy to get wrong. The labs show how to describe that structure once, in a file, and let a pipeline create it whenever it is needed.
 
-Work through them in order. Each lab adds one idea to the one before it.
+Each lab is self-contained. Clone the repo, point the config at your own organization, and run it. The sample data is generic, so you can experiment without touching a real backlog. Work through them in order, since each one builds on the last.
 
 **Table 1 - Labs at a glance**
 
