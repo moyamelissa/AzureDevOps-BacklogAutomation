@@ -1,0 +1,34 @@
+{
+  "templateName": "Sample Process",
+  "version": "1.0.0",
+  "epic": {
+    "title": "Epic1",
+    "description": ""
+  },
+  "features": [
+    {
+      "id": "F1",
+      "title": "Feature1",
+      "description": "",
+      "userStories": [
+        { "title": "User Story 1", "description": "", "tasks": [ { "title": "Task 1" } ] }
+      ]
+    },
+    {
+      "id": "F2",
+      "title": "Feature2",
+      "description": "",
+      "userStories": [
+        { "title": "User Story 1", "description": "", "tasks": [ { "title": "Task 1" } ] }
+      ]
+    },
+    {
+      "id": "F3",
+      "title": "Feature3",
+      "description": "",
+      "userStories": [
+        { "title": "User Story 1", "description": "", "tasks": [ { "title": "Task 1" } ] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "description": "Sample department lookup. Codes and names are invented for this lab.",
+  "departments": [
+    { "code": "101", "acronym": "ALPHA",   "name": "Alpha Department" },
+    { "code": "102", "acronym": "BRAVO",   "name": "Bravo Agency" },
+    { "code": "103", "acronym": "CHARLIE", "name": "Charlie Office" }
+  ]
+}

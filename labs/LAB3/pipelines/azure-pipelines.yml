@@ -1,0 +1,66 @@
+# LAB3 - Prescriptive onboarding with decision branches.
+# Job 1 (manual run) creates the backlog. Job 2 runs from the work-item-updated webhook
+# and reconciles the branch tasks for the User Story that changed.
+# Before running: set "organization" in labs/LAB3/config/lab.config.json, and complete the
+# one-time setup in labs/LAB3/README.md (Decision Result field, webhook connection, service hook).
+trigger: none
+pr: none
+
+parameters:
+  - name: onboardingName
+    displayName: 'Onboarding name'
+    type: string
+    default: 'ENTER ONBOARDING NAME'
+  - name: parentEpicId
+    displayName: 'Parent Epic ID (0 for top-level Epic)'
+    type: number
+    default: 0
+
+resources:
+  webhooks:
+    - webhook: WebHook
+      connection: DecisionWebhook
+      filters:
+        - path: eventType
+          value: workitem.updated
+
+pool:
+  vmImage: windows-latest
+
+jobs:
+  - job: CreateBacklog
+    displayName: 'Create prescriptive onboarding backlog'
+    dependsOn: []
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'ResourceTrigger'))
+    steps:
+      - checkout: self
+      - task: PowerShell@2
+        displayName: 'Create Epic, Features, User Stories, and branch tasks'
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+        inputs:
+          targetType: filePath
+          filePath: labs/LAB3/scripts/New-PrescriptiveOnboarding.ps1
+          arguments: >-
+            -OnboardingName "${{ parameters.onboardingName }}"
+            -ParentEpicId ${{ parameters.parentEpicId }}
+            -Project "$(System.TeamProject)"
+            -Pat "$(System.AccessToken)"
+
+  - job: SynchronizeDecision
+    displayName: 'Synchronize the selected decision branch'
+    dependsOn: []
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'ResourceTrigger'))
+    steps:
+      - checkout: self
+      - task: PowerShell@2
+        displayName: 'Link selected tasks; unlink inactive tasks'
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+        inputs:
+          targetType: filePath
+          filePath: labs/LAB3/scripts/Sync-PrescriptiveDecision.ps1
+          arguments: >-
+            -WorkItemId ${{ parameters.WebHook.resource.id }}
+            -Project "$(System.TeamProject)"
+            -Pat "$(System.AccessToken)"

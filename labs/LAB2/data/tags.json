@@ -1,0 +1,9 @@
+{
+  "description": "Tags applied to work items. Each tag lists the template feature ids it applies to. Azure DevOps creates a tag the first time it is set on a work item, so this list is the only place tags are defined.",
+  "tags": [
+    { "name": "Site A",         "features": ["F1", "F5"] },
+    { "name": "Site B",         "features": ["F3", "F5"] },
+    { "name": "Infrastructure", "features": ["F2"] },
+    { "name": "Directory",      "features": ["F4"] }
+  ]
+}

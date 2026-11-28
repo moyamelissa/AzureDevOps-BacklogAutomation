@@ -1,0 +1,59 @@
+{
+  "templateName": "Partner Onboarding",
+  "version": "1.0.0",
+  "epic": {
+    "title": "[CODE]-Onboarding-[PARTNER]",
+    "description": ""
+  },
+  "tags": ["Partner Onboarding"],
+  "features": [
+    {
+      "id": "F1",
+      "title": "Production Site A ([DEPTNAME])",
+      "description": "",
+      "userStories": [
+        { "title": "Core server build", "description": "", "tasks": [ { "title": "Install platform on core server" } ] },
+        { "title": "Gateway server build", "description": "", "tasks": [ { "title": "Install platform on gateway server" } ] }
+      ]
+    },
+    {
+      "id": "F2",
+      "title": "Infrastructure readiness",
+      "description": "",
+      "userStories": [
+        { "title": "Add new configuration items to monthly vulnerability scans", "description": "", "tasks": [] },
+        { "title": "Request certificates for Site A servers", "description": "", "tasks": [] },
+        { "title": "Request certificates for Site B servers", "description": "", "tasks": [] }
+      ]
+    },
+    {
+      "id": "F3",
+      "title": "Production Site B ([DEPTNAME])",
+      "description": "",
+      "userStories": [
+        { "title": "Core server build", "description": "", "tasks": [ { "title": "Install platform on core server" } ] },
+        { "title": "Gateway server build", "description": "", "tasks": [ { "title": "Install platform on gateway server" } ] }
+      ]
+    },
+    {
+      "id": "F4",
+      "title": "Active directory preparation",
+      "description": "",
+      "userStories": [
+        { "title": "Request account reconciliation on partner domain", "description": "", "tasks": [] },
+        { "title": "GPO updates for remote sessions", "description": "", "tasks": [] },
+        { "title": "Request flows to domain controllers", "description": "", "tasks": [] }
+      ]
+    },
+    {
+      "id": "F5",
+      "title": "Monitoring and logs",
+      "description": "",
+      "userStories": [
+        { "title": "Submit monitoring request for new servers", "description": "", "tasks": [] },
+        { "title": "Configure log backups on Site A servers", "description": "", "tasks": [] },
+        { "title": "Configure log backups on Site B servers", "description": "", "tasks": [] }
+      ]
+    }
+  ]
+}
