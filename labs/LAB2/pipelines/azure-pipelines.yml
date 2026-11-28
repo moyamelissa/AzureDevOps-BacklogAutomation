@@ -1,14 +1,14 @@
-# LAB2 - Create a partner onboarding hierarchy from a lookup code.
+# LAB2 - Create a fully customised backlog hierarchy from the sample template.
 # Before running: set "organization" in labs/LAB2/config/lab.config.json to your Azure DevOps org.
 # The project is taken from the pipeline's own project.
 trigger: none
 pr: none
 
 parameters:
-- name: deptCode
-  displayName: Department code (see data/lookup.json)
+- name: epicTitle
+  displayName: Epic Name
   type: string
-  default: '101'
+  default: 'Epic1'
 - name: dryRun
   displayName: 'Dry run - no work items are created when selected'
   type: boolean
@@ -21,12 +21,12 @@ steps:
 - checkout: self
 
 - task: PowerShell@2
-  displayName: Create onboarding hierarchy
+  displayName: Create epic hierarchy
   inputs:
     targetType: filePath
-    filePath: labs/LAB2/scripts/New-OnboardingHierarchy.ps1
+    filePath: labs/LAB2/scripts/New-BacklogHierarchy.ps1
     arguments: >-
-      -DeptCode "${{ parameters.deptCode }}"
+      -EpicTitle "${{ parameters.epicTitle }}"
       -Project "$(System.TeamProject)"
       -Pat "$(System.AccessToken)"
       -DryRun:$${{ parameters.dryRun }}

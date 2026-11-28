@@ -1,10 +1,10 @@
-# LAB3 - Prescriptive Onboarding with Decision Branches
+# LAB3 - Lookup-Driven Onboarding with Tags
 
-**What you will learn:** driving a backlog from a decision. A User Story has a Decision Result (`Pending`, `Yes`, or `No`). A webhook fires when it changes, and the sync job links the tasks for the selected branch under a decision record and unlinks the others without deleting them. It also covers Related-link markers as a way to store state in Azure DevOps.
+**What you will learn:** driving a backlog template from a reference table (a department code is looked up to fill in names), and applying tags from a separate tag list so each feature, story, and task gets the tags that apply to it.
 
-**Difficulty:** Advanced · about 90 minutes, plus one-time Azure DevOps setup
+**Difficulty:** Intermediate · about 45 minutes
 
-**Builds on:** [LAB1](../LAB1/README.md) and [LAB2](../LAB2/README.md). Both are needed first.
+**Builds on:** [LAB2](../LAB2/README.md). If you have not done LAB1 and LAB2 yet, start there.
 
 ---
 
@@ -12,121 +12,119 @@
 
 | Concept | LAB2 | LAB3 |
 | --- | --- | --- |
-| Trigger | Manual run | Manual create, plus a webhook that runs the sync on every decision change |
-| State | None kept | A Decision Result field on each decision story, and one decision record per group |
-| Links | Parent-child only | Parent links, plus Related links whose comment marks the group and branch |
-| Tasks | Always created under their story | Branch tasks are created with no parent, then linked or unlinked as the decision changes |
+| Input | An Epic name you type | A department code, looked up in `data/lookup.json` |
+| Placeholders | None | `[CODE]`, `[PARTNER]`, and `[DEPTNAME]` are filled in from the lookup |
+| Tags | Written in the template, per item | Defined once in `data/tags.json` and bound to features by id; the lookup adds the code and acronym as tags |
 
 ## Prerequisites
 
-- An Azure DevOps project where you can add a field, set up a service hook, and create a pipeline
-- A pipeline Build Service identity with *View* and *Edit* work items in the project
-- Windows PowerShell 5.1
+| Requirement | Pipeline run | Local run |
+| --- | --- | --- |
+| An Azure DevOps project you can write work items to | Yes | Yes |
+| A personal access token with *Work Items: Read & Write* | Not needed | Yes |
+| Windows PowerShell 5.1 | Provided by agent | Yes |
 
-## The three rules
+## The three data files
 
-Each decision group has a list of member stories and two branches of tasks. The sync evaluates the group after every change:
+**`data/lookup.json`** is the reference table. Each entry has a three-digit `code`, an `acronym`, and a `name`. The code is the only input a run needs.
 
-| Members' Decision Result | Selected branch | Decision record tag | Yes tasks | No tasks |
-| --- | --- | --- | --- | --- |
-| Every member is `Yes` | Yes | `Yes` | Linked under the record | Unlinked |
-| Any member is `No` | No | `No` | Unlinked | Linked under the record |
-| Anything else (including blank) | Pending | `Pending` | Unlinked | Unlinked |
+**`data/templates/process-template.json`** is the backlog template. Its title and feature names contain placeholders:
 
-Two safety rules apply:
+- `[CODE]` becomes the department code, for example `101-Onboarding-ALPHA`.
+- `[PARTNER]` becomes the acronym.
+- `[DEPTNAME]` becomes the department name in feature titles.
 
-- **Nothing is deleted.** An unlinked task keeps its history and edits. It stays visible as a Related item on the decision record, and it is linked again if its branch is selected later.
-- **Foreign parents are not touched.** If a branch task already has a parent other than its decision record, the sync stops with an error rather than rewiring it.
+**`data/tags.json`** is the tag list. Each tag names the template features it applies to:
 
-Running the sync again on an unchanged state makes no changes.
-
-## How the decision is tracked
-
-The template ([`data/templates/process-template.json`](data/templates/process-template.json)) defines each decision group by the story ids that belong to it and the id of an anchor story. The create job then writes three kinds of link. Each one has a comment that starts with `AutoDecision`:
-
-```
-decision record  <-> member story  :  AutoDecision;group=decision-01;anchor=<record id>;role=member
-decision record  <-> branch task   :  AutoDecision;group=decision-01;anchor=<record id>;branch=Yes
+```json
+{
+  "tags": [
+    { "name": "Site A", "features": ["F1", "F5"] },
+    { "name": "Site B", "features": ["F3", "F5"] }
+  ]
+}
 ```
 
-The sync reads these comments to find the group, its members, and its branch tasks. You can inspect them in the **Links** tab of any of those work items.
+Tags are applied as follows:
+
+- The epic gets the base tags: the department code, the acronym, and any tags in the template.
+- Each feature gets the base tags plus the tags from the tag list whose `features` include that feature's id.
+- Its stories and tasks get the same tags as their feature.
+
+### About "creating" tags
+
+Azure DevOps has no separate tag-creation API. A tag comes into existence the first time it is set on a work item. The tag list is therefore the one place where tags are defined. The script checks it before creating anything:
+
+| Rule | Why |
+| --- | --- |
+| A tag name cannot be empty | An empty tag is useless and would be rejected |
+| A tag name cannot contain `;` | Azure DevOps separates tags with semicolons |
+| Each name must be unique, ignoring case | Two names that differ only by case would be confusing |
+| Each bound feature id must exist in the template | A tag pointing at a missing feature would silently do nothing |
 
 ## The hierarchy it creates
 
-For the sample template and onboarding name *"Sample Group"*:
+For department code `102`, which the lookup maps to `BRAVO` / *Bravo Agency*:
 
 ```
-Epic: Sample Group
-├── Feature: Step 1 - Confirm the group is ready              (Phase 1 - Readiness)
-│   ├── User Story: Confirm the security group is onboarded   (member of decision-01)
-│   ├── User Story: Confirm the approver is identified        (member of decision-01, anchor)
-│   └── Issue: Decision record - Step 1 ...                   (state: Pending)
-├── Feature: Step 2 - Confirm administrator credentials       (Phase 2 - Access Readiness)
-│   ├── User Story: Confirm administrators have hardware tokens
-│   ├── User Story: Confirm administrator accounts are separate  (member of decision-02, anchor)
-│   └── Issue: Decision record - Step 2 ...                   (state: Pending)
-└── Feature: Step 3 - Configure access                        (Phase 3 - Configuration)
-    └── User Story: Configure the access groups
-
-Branch tasks (no parent until the sync links them):
-  decision-01 Yes: 2 tasks    decision-01 No: 4 tasks
-  decision-02 Yes: 0 tasks    decision-02 No: 2 tasks
+Epic: 102-Onboarding-BRAVO                tags: 102, BRAVO, Partner Onboarding
+├── F1 Production Site A (Bravo Agency)   tags: ... + Site A
+│   └── User Stories with Tasks
+├── F2 Infrastructure readiness           tags: ... + Infrastructure
+├── F3 Production Site B (Bravo Agency)   tags: ... + Site B
+├── F4 Active directory preparation       tags: ... + Directory
+└── F5 Monitoring and logs                tags: ... + Site A, Site B
 ```
 
-The output summary reports 3 features, 5 user stories, 2 decision records, and 8 branch tasks.
+The `...` stands for the base tags `102, BRAVO, Partner Onboarding`.
 
-## One-time Azure DevOps setup
+## Configure it
 
-These steps are needed once per project. Nothing here is stored in the repository.
+Edit [`config/lab.config.json`](config/lab.config.json):
 
-1. **Decision Result field.** In the process, add a picklist (string) field named `Custom.DecisionResult` with the values `Pending`, `Yes`, and `No`, default `Pending`. Add it to the **User Story** type and to the type used for decision records (`Issue` by default; change it with `-DecisionRecordType`). The process must have this field before any run.
-2. **Permissions.** Grant the pipeline's Build Service *View* and *Edit* work items. The scripts use `System.AccessToken`, so no PAT is stored.
-3. **Incoming webhook service connection.** In Project Settings → Service connections, create an *Incoming WebHook* connection named `DecisionWebhook` with the webhook name `WebHook`.
-4. **Service hook.** In Project Settings → Service hooks, add a *Web Hooks* subscription for **Work item updated**. Set the work item type to **User Story** and the field to **Decision Result**. The URL is `https://dev.azure.com/{organization}/_apis/public/distributedtask/webhooks/WebHook?api-version=6.0-preview`.
-5. **Pipeline.** Create a pipeline from [`pipelines/azure-pipelines.yml`](pipelines/azure-pipelines.yml). On the first run, authorize the webhook connection.
+| Key | Meaning |
+| --- | --- |
+| `organization` | Your Azure DevOps organization name |
+| `project` | The project to create the Epic in. The pipeline overrides this with its own project |
+| `areaPath` | The area path to stamp on every created item |
+
+Add departments to `data/lookup.json`, and add tags to `data/tags.json`. Each tag must point at features that exist in the template.
 
 ## Run it
 
-### Create a backlog
+### Option A: pipeline
 
-Run the pipeline manually and enter an **Onboarding name**. Leave **Parent Epic ID** as `0` for a top-level Epic. A positive ID puts the Epic under an existing Epic and inherits its area path.
+1. Create a pipeline from [`pipelines/azure-pipelines.yml`](pipelines/azure-pipelines.yml).
+2. Enter a **Department code** (default `101`), tick **Dry run** for the first run, and run it.
+3. Untick **Dry run** and run again to create the work items.
 
-Running the create job twice creates two independent hierarchies. Delete the one you don't need. Deleted work items go to the Recycle Bin.
+### Option B: local PowerShell
 
-### Make a decision
-
-Set **Decision Result** on a decision story to `Yes` or `No`. The service hook triggers the pipeline, the sync job runs for that story's group, and the decision record's tag and the branch links are updated.
-
-### Local use
-
-From `labs/LAB3`:
+From the `labs/LAB3` folder:
 
 ```powershell
-$pat = $env:AZDO_PAT   # Work Items: Read & Write
-.\scripts\New-PrescriptiveOnboarding.ps1 -OnboardingName 'Sample Group' -ParentEpicId 0 -Pat $pat -DryRun
-.\scripts\New-PrescriptiveOnboarding.ps1 -OnboardingName 'Sample Group' -ParentEpicId 0 -Pat $pat
-.\scripts\Sync-PrescriptiveDecision.ps1 -WorkItemId 12345 -Pat $pat
+# Dry run: nothing is sent to Azure DevOps. Any non-empty token works here.
+$env:SYSTEM_ACCESSTOKEN = 'dry-run-placeholder'
+.\scripts\New-OnboardingHierarchy.ps1 -DeptCode 102 -DryRun
+
+# Real run: use a PAT with Work Items: Read & Write. Never commit or share it.
+$env:SYSTEM_ACCESSTOKEN = Read-Host 'Paste PAT'
+.\scripts\New-OnboardingHierarchy.ps1 -DeptCode 102
 ```
 
-Use `-DryRun` on the create script first. It prints the counts without writing anything. The sync script has no dry run, because it changes state as it runs.
-
-## What is not verified
-
-- **Live Azure DevOps.** No live run has been done. Behaviour such as reverse Related links copying their comment to the story side is an assumption until you run it in a project.
-- **Webhook payload.** The pipeline reads the changed work item id from `${{ parameters.WebHook.resource.id }}`. This expression is carried over from the source pipeline and has not been checked against a real webhook. If the sync job receives no id, check the payload in the service hook's delivery log.
-- **Pipeline YAML.** It has not been parsed or run.
+The script prints a JSON summary. Each feature in the summary lists its tags, so you can check the tag list before a real run.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `Unsupported decision value 'X'` | A decision story has a value other than Pending, Yes, or No | Set the field to one of the three values |
-| `Decision group 'decision-NN' is not defined in the template` | The story's marker names a group the template no longer has | Restore the group in the template, or remove the stale link |
-| `has no member stories linked to decision record` | The record's member links were deleted by hand | Re-add a Related link to each member with a `role=member` comment, or re-create the onboarding |
-| `has a parent other than the decision record; refusing to change it` | A branch task was given another parent | Remove that parent link, then set the decision again |
-| `Field 'Custom.DecisionResult'` errors on create | The field is missing from the process, or from the record type | Complete setup step 1 |
-| The sync job never runs | The service hook filter does not match, or the webhook connection is not authorized | Check the hook's filters and deliveries, then authorize the connection on the next run |
+| `was not found in the lookup file` | The code is not in `data/lookup.json` | Check the code, or add the department |
+| `has no acronym` | The lookup entry is missing `acronym` | Add the field to that entry |
+| `contains ';'` | A tag name has a semicolon | Rename the tag |
+| `is listed more than once` | Two tags differ only by case | Remove one of them |
+| `not in the process template` | A tag points at a feature id that does not exist | Fix the `features` list in `tags.json` |
+| `401 Unauthorized` | Expired PAT or missing permission | Regenerate the PAT with *Work Items: Read & Write* |
 
 ## Next step
 
-This is the last lab in the series. Go back to the [labs index](../README.md) to compare the three, or to LAB1 to see how the same template model began.
+[LAB4](../LAB4/README.md) is the most advanced lab: a fixed Epic, a golden template, and output you can compare against an expected result.

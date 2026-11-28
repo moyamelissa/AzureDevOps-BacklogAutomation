@@ -9,13 +9,14 @@ Each lab is self-contained. Clone the repo, point the config at your own organiz
 | Lab | Concept | Difficulty |
 | --- | --- | --- |
 | [LAB1](LAB1/README.md) | Turn a JSON file into a backlog structure, repeatably through a pipeline | Starter |
-| [LAB2](LAB2/README.md) | Drive the template from a lookup table, and apply tags from a separate tag list | Intermediate |
-| [LAB3](LAB3/README.md) | Keep decision state in Azure DevOps: a decision record, Related-link markers, and a webhook-driven sync | Advanced |
+| [LAB2](LAB2/README.md) | Fully customise the backlog: descriptions, tags, area path and custom fields | Starter |
+| [LAB3](LAB3/README.md) | Tie a pipeline parameter to a lookup value, such as a department code | Intermediate |
+| [LAB4](LAB4/README.md) | Keep decision state in Azure DevOps: a decision record, Related-link markers, and a webhook-driven sync | Advanced |
 
 ## What every lab has
 
 - `README.md`: what you will learn, prerequisites, how to run it, and troubleshooting
-- `config/lab.config.json`: your organization, project, and area path
+- `config/lab.config.json`: your organization and project; later labs add a team and area path
 - `data/`: the template and any reference data
 - `scripts/`: a thin wrapper plus a PowerShell module with the logic
 - `pipelines/azure-pipelines.yml`: the same run, as an Azure Pipeline

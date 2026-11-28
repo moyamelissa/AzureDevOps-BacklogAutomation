@@ -1,58 +1,40 @@
 {
-  "templateName": "Partner Onboarding",
-  "version": "1.0.0",
+  "templateName": "Customised Sample Process",
+  "tags": ["Lab2"],
   "epic": {
-    "title": "[CODE]-Onboarding-[PARTNER]",
-    "description": ""
+    "title": "Epic1",
+    "description": "Everything in this epic was created from process-template.json."
   },
-  "tags": ["Partner Onboarding"],
   "features": [
     {
-      "id": "F1",
-      "title": "Production Site A ([DEPTNAME])",
-      "description": "",
+      "title": "Feature1",
+      "description": "A feature with its priority set from the template.",
+      "fields": { "Microsoft.VSTS.Common.Priority": 1 },
       "userStories": [
-        { "title": "Core server build", "description": "", "tasks": [ { "title": "Install platform on core server" } ] },
-        { "title": "Gateway server build", "description": "", "tasks": [ { "title": "Install platform on gateway server" } ] }
+        {
+          "title": "User Story 1",
+          "description": "<b>Acceptance criteria</b> can be written as HTML.",
+          "tags": ["Frontend"],
+          "fields": { "Microsoft.VSTS.Scheduling.StoryPoints": 3 },
+          "tasks": [
+            { "title": "Task 1", "fields": { "Microsoft.VSTS.Scheduling.OriginalEstimate": 4 } }
+          ]
+        }
       ]
     },
     {
-      "id": "F2",
-      "title": "Infrastructure readiness",
+      "title": "Feature2",
       "description": "",
       "userStories": [
-        { "title": "Add new configuration items to monthly vulnerability scans", "description": "", "tasks": [] },
-        { "title": "Request certificates for Site A servers", "description": "", "tasks": [] },
-        { "title": "Request certificates for Site B servers", "description": "", "tasks": [] }
+        { "title": "User Story 1", "tags": ["Backend"], "tasks": [ "Task 1" ] }
       ]
     },
     {
-      "id": "F3",
-      "title": "Production Site B ([DEPTNAME])",
+      "title": "Feature3",
       "description": "",
+      "fields": { "Microsoft.VSTS.Common.Priority": 3 },
       "userStories": [
-        { "title": "Core server build", "description": "", "tasks": [ { "title": "Install platform on core server" } ] },
-        { "title": "Gateway server build", "description": "", "tasks": [ { "title": "Install platform on gateway server" } ] }
-      ]
-    },
-    {
-      "id": "F4",
-      "title": "Active directory preparation",
-      "description": "",
-      "userStories": [
-        { "title": "Request account reconciliation on partner domain", "description": "", "tasks": [] },
-        { "title": "GPO updates for remote sessions", "description": "", "tasks": [] },
-        { "title": "Request flows to domain controllers", "description": "", "tasks": [] }
-      ]
-    },
-    {
-      "id": "F5",
-      "title": "Monitoring and logs",
-      "description": "",
-      "userStories": [
-        { "title": "Submit monitoring request for new servers", "description": "", "tasks": [] },
-        { "title": "Configure log backups on Site A servers", "description": "", "tasks": [] },
-        { "title": "Configure log backups on Site B servers", "description": "", "tasks": [] }
+        { "title": "User Story 1", "tasks": [ "Task 1" ] }
       ]
     }
   ]

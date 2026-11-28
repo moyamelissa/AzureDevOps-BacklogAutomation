@@ -21,7 +21,6 @@ Three things to notice as you work through it:
 | Requirement | Pipeline run | Local run |
 | --- | --- | --- |
 | An Azure DevOps project you can write work items to | Yes | Yes |
-| A team in that project with a default area path | Recommended | Recommended |
 | Pipeline access token (`System.AccessToken`) | Automatic | Not needed |
 | Personal Access Token with *Work Items: Read & Write* | Not needed | Yes |
 | Windows PowerShell 5.1 | Provided by agent | Yes |
@@ -53,16 +52,14 @@ Each feature has a list of `userStories`, and each story has a list of `tasks`:
 
 ```json
 {
-  "id": "F1",
   "title": "Feature1",
-  "description": "",
   "userStories": [
-    { "title": "User Story 1", "description": "", "tasks": [ { "title": "Task 1" } ] }
+    { "title": "User Story 1", "tasks": [ "Task 1" ] }
   ]
 }
 ```
 
-To change the structure, edit the file, commit it, and run the pipeline again. Stories can also be plain strings when they have no tasks or description. Tasks can be plain strings too.
+To change the structure, edit the file, commit it, and run the pipeline again. Stories and tasks can be plain strings when they only need a title.
 
 ## Configure it
 
@@ -72,8 +69,6 @@ Edit [`config/lab.config.json`](config/lab.config.json) and set your values:
 | --- | --- |
 | `organization` | Your Azure DevOps organization name, as it appears in `https://dev.azure.com/<organization>` |
 | `project` | The project to create the Epic in. The pipeline overrides this with its own project |
-| `team` | The team whose default area path is used for new items |
-| `areaPath` | Fallback area path, used if the team default cannot be resolved |
 
 ## Run it
 
@@ -114,12 +109,10 @@ The script prints a JSON summary of everything it created (or would create in a 
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `TF401347: Invalid tree name` in the log | The area path does not exist | The script falls back to the team default, then to the project root. The warnings show which path was used |
 | `401 Unauthorized` | Expired PAT or missing permission | Regenerate the PAT with *Work Items: Read & Write*, or grant the build service work item permissions |
 | `No PAT provided` | Token not set locally | Set `$env:SYSTEM_ACCESSTOKEN` or pass `-Pat` |
-| Items land at the project root | The team has no default area path | Set it under Project Settings → Team configuration → Areas |
 | Script blocked locally | Restrictive execution policy | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force` |
 
 ## Next step
 
-[LAB2](../LAB2/README.md) uses the same idea with a reference table and placeholders in titles.
+[LAB2](../LAB2/README.md) keeps the same template and shows how to customise every item: descriptions, tags, area path and fields.

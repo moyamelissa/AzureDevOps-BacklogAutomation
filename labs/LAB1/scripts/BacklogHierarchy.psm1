@@ -1,76 +1,47 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-function Normalize-Story {
+function Get-ItemTitle {
+    # Template entries can be a plain string or an object with a title.
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [object] $Story)
+    param([Parameter(Mandatory)] [object] $Item)
 
-    if ($Story -is [string]) {
-        return [pscustomobject]@{
-            title = $Story
-            description = ''
-            tasks = @()
-        }
-    }
+    if ($Item -is [string]) { return $Item }
+    return [string]$Item.title
+}
 
-    $title = ''
-    if ($Story.PSObject.Properties.Name -contains 'title' -and $Story.title) {
-        $title = [string]$Story.title
-    }
+function Get-ItemChildren {
+    # Returns the child list under $Name (for example 'tasks'), or an empty list.
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [object] $Item,
+        [Parameter(Mandatory)] [string] $Name
+    )
 
-    $description = ''
-    if ($Story.PSObject.Properties.Name -contains 'description' -and $Story.description) {
-        $description = [string]$Story.description
-    }
-
-    $tasks = @()
-    if ($Story.PSObject.Properties.Name -contains 'tasks' -and $Story.tasks) {
-        $tasks = @($Story.tasks)
-    }
-
-    return [pscustomobject]@{
-        title = $title
-        description = $description
-        tasks = $tasks
-    }
+    if ($Item -is [string]) { return @() }
+    if ($Item.PSObject.Properties.Name -contains $Name -and $Item.$Name) { return @($Item.$Name) }
+    return @()
 }
 
 function New-WorkItem {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)] [string]   $Type,
-        [Parameter(Mandatory)] [string]   $Title,
-        [Parameter()]          [string]   $Description,
-        [Parameter()]          [int]      $ParentId = 0,
-        [Parameter()]          [string[]] $Tags = @(),
-        [Parameter(Mandatory)] [string]   $AreaPath,
-        [Parameter(Mandatory)] [string]   $OrgUri,
-        [Parameter(Mandatory)] [hashtable]$Headers,
-        [Parameter(Mandatory)] [string]   $ApiVersion
+        [Parameter(Mandatory)] [string]    $Type,
+        [Parameter(Mandatory)] [string]    $Title,
+        [Parameter()]          [int]       $ParentId = 0,
+        [Parameter(Mandatory)] [string]    $OrgUri,
+        [Parameter(Mandatory)] [hashtable] $Headers,
+        [Parameter(Mandatory)] [string]    $ApiVersion
     )
 
+    # A work item is created with a JSON Patch document: one operation per field or link.
     $ops = [System.Collections.Generic.List[object]]::new()
     $ops.Add(@{ op = 'add'; path = '/fields/System.Title'; value = $Title }) | Out-Null
-    $ops.Add(@{ op = 'add'; path = '/fields/System.AreaPath'; value = $AreaPath }) | Out-Null
 
-    if ($Description) {
-        $ops.Add(@{ op = 'add'; path = '/fields/System.Description'; value = $Description }) | Out-Null
-    }
-    if ($Tags -and $Tags.Count -gt 0) {
-        $ops.Add(@{ op = 'add'; path = '/fields/System.Tags'; value = ($Tags -join '; ') }) | Out-Null
-    }
-    if ($Type -eq 'Epic' -or $Type -eq 'Feature') {
-        $utcNoon = [datetime]::Now.Date.AddHours(12).ToUniversalTime()
-        $ops.Add(@{
-            op = 'add'
-            path = '/fields/Microsoft.VSTS.Scheduling.StartDate'
-            value = $utcNoon.ToString('yyyy-MM-ddTHH:mm:ssZ')
-        }) | Out-Null
-    }
     if ($ParentId -gt 0) {
         $ops.Add(@{
-            op = 'add'
-            path = '/relations/-'
+            op    = 'add'
+            path  = '/relations/-'
             value = @{
                 rel = 'System.LinkTypes.Hierarchy-Reverse'
                 url = "$OrgUri/_apis/wit/workitems/$ParentId"
@@ -78,198 +49,75 @@ function New-WorkItem {
         }) | Out-Null
     }
 
-    $body = ConvertTo-Json -InputObject $ops -Depth 8 -Compress
-    $uri = '{0}/_apis/wit/workitems/${1}?api-version={2}' -f $OrgUri, $Type, $ApiVersion
+    $body = ConvertTo-Json -InputObject $ops -Depth 6 -Compress
+    $uri  = '{0}/_apis/wit/workitems/${1}?api-version={2}' -f $OrgUri, [uri]::EscapeDataString($Type), $ApiVersion
 
     Invoke-RestMethod -Method Post -Uri $uri `
         -Headers ($Headers + @{ 'Content-Type' = 'application/json-patch+json' }) `
         -Body ([Text.Encoding]::UTF8.GetBytes($body))
 }
 
-function Get-TeamDefaultAreaPath {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)] [string]    $Organization,
-        [Parameter(Mandatory)] [string]    $Project,
-        [Parameter(Mandatory)] [string]    $Team,
-        [Parameter(Mandatory)] [hashtable] $Headers,
-        [string] $ApiVersion = '7.1-preview.1'
-    )
-
-    $uri = 'https://dev.azure.com/{0}/{1}/{2}/_apis/work/teamsettings/teamfieldvalues?api-version={3}' -f `
-        $Organization, [uri]::EscapeDataString($Project), [uri]::EscapeDataString($Team), $ApiVersion
-
-    try {
-        $result = Invoke-RestMethod -Method Get -Uri $uri -Headers $Headers
-        if ($result -and $result.PSObject.Properties.Name -contains 'defaultValue' -and $result.defaultValue) {
-            return [string]$result.defaultValue
-        }
-        Write-Warning "Team '$Team' has no default area path configured."
-    }
-    catch {
-        Write-Warning "Could not resolve default area path for team '$Team': $($_.Exception.Message)"
-    }
-
-    return $null
-}
-
 function Invoke-BacklogHierarchyCreation {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] [ValidateNotNullOrEmpty()] [string] $EpicTitle,
-        [string] $Organization = 'your-org',
-        [string] $Project      = 'Sample Project',
-        [string] $Team         = 'Sample Team',
-        [string] $AreaPath     = 'Sample Project\Sample Team',
-        [string] $JsonPath,
+        [Parameter(Mandatory)] [string] $Organization,
+        [Parameter(Mandatory)] [string] $Project,
+        [Parameter(Mandatory)] [string] $JsonPath,
         [int]    $ParentEpicId = 0,
         [string] $Pat,
-        [string] $ApiVersion   = '7.1-preview.3',
+        [string] $ApiVersion   = '7.1',
         [switch] $DryRun
     )
 
     if (-not $Pat -and $env:SYSTEM_ACCESSTOKEN) { $Pat = $env:SYSTEM_ACCESSTOKEN }
     if (-not $Pat) { throw 'No PAT provided. Pass -Pat <token> or set SYSTEM_ACCESSTOKEN.' }
-
-    if (-not $JsonPath) {
-        $JsonPath = Join-Path $PSScriptRoot '..\data\templates\process-template.json'
-    }
     if (-not (Test-Path $JsonPath)) { throw "Template not found: $JsonPath" }
 
     $auth    = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes(":$Pat"))
     $headers = @{ Authorization = "Basic $auth"; Accept = 'application/json' }
     $orgUri  = "https://dev.azure.com/$Organization/" + [uri]::EscapeDataString($Project)
 
-    # Area path candidates, tried in order: the team's default, the configured path, then the project root.
-    $trimmedAreaPath = $AreaPath.Trim().Trim('\')
-    $found = [System.Collections.Generic.List[string]]::new()
-    if (-not $DryRun -and $Team) {
-        $teamAreaPath = Get-TeamDefaultAreaPath -Organization $Organization -Project $Project -Team $Team -Headers $headers
-        if ($teamAreaPath) {
-            Write-Host "Resolved default area path for team '$Team': $teamAreaPath"
-            $found.Add($teamAreaPath) | Out-Null
-        }
-    }
-    if ($trimmedAreaPath) {
-        $found.Add($trimmedAreaPath) | Out-Null
-        if ($trimmedAreaPath -notlike ($Project + '\*')) {
-            $found.Add($Project + '\' + $trimmedAreaPath) | Out-Null
-        }
-    }
-    $found.Add($Project) | Out-Null
-    $candidates = @($found | Where-Object { $_ } | Select-Object -Unique)
-
     $template = Get-Content -Raw -Encoding UTF8 -Path $JsonPath | ConvertFrom-Json
 
     # In dry run nothing is sent, so work items get mock ids from this counter.
     $script:nextId = 100000
-    $script:resolvedAreaPath = $null
-
-    function New-OrMockWorkItem {
-        param([string]$Type,[string]$Title,[string]$Description,[int]$ParentId,[string[]]$Tags)
+    function Add-Item {
+        param([string] $Type, [string] $Title, [int] $ParentId)
 
         if ($DryRun) {
             $script:nextId++
             return [pscustomobject]@{ id = $script:nextId }
         }
-
-        if ($script:resolvedAreaPath) {
-            return New-WorkItem -Type $Type -Title $Title -Description $Description -ParentId $ParentId -Tags $Tags -AreaPath $script:resolvedAreaPath -OrgUri $orgUri -Headers $headers -ApiVersion $ApiVersion
-        }
-
-        $lastAreaError = $null
-        foreach ($candidate in $candidates) {
-            try {
-                $created = New-WorkItem -Type $Type -Title $Title -Description $Description -ParentId $ParentId -Tags $Tags -AreaPath $candidate -OrgUri $orgUri -Headers $headers -ApiVersion $ApiVersion
-                $script:resolvedAreaPath = $candidate
-                if ($candidate -ne $AreaPath) {
-                    Write-Warning "AreaPath '$AreaPath' was invalid. Using '$candidate'."
-                }
-                return $created
-            }
-            catch {
-                $errorDetails = ''
-                if ($_.ErrorDetails -and $_.ErrorDetails.Message) {
-                    $errorDetails = [string]$_.ErrorDetails.Message
-                }
-                $message = "$($_.Exception.Message) $errorDetails"
-                if ($message -match 'TF401347|Invalid tree name|System\.AreaPath|\(400\)') {
-                    Write-Warning "AreaPath candidate '$candidate' rejected. Trying next candidate."
-                    $lastAreaError = $_
-                    continue
-                }
-                throw
-            }
-        }
-
-        if ($lastAreaError) {
-            throw "Unable to resolve a valid AreaPath. Tried: $($candidates -join ', '). Last error: $($lastAreaError.Exception.Message)"
-        }
-        throw 'Unable to create work item because no valid AreaPath candidates were available.'
+        return New-WorkItem -Type $Type -Title $Title -ParentId $ParentId -OrgUri $orgUri -Headers $headers -ApiVersion $ApiVersion
     }
 
-    $epicDescription = ''
-    if ($template.epic.PSObject.Properties.Name -contains 'description') {
-        $epicDescription = [string]$template.epic.description
-    }
-
-    $baseTags = @()
-    if ($template.PSObject.Properties.Name -contains 'tags' -and $template.tags) {
-        $baseTags = @($template.tags)
-    }
-
-    $epic   = New-OrMockWorkItem -Type 'Epic' -Title $EpicTitle -Description $epicDescription -ParentId $ParentEpicId -Tags $baseTags
+    $epic   = Add-Item -Type 'Epic' -Title $EpicTitle -ParentId $ParentEpicId
     $epicId = [int]$epic.id
 
-    $createdFeatures = [System.Collections.Generic.List[object]]::new()
+    $features = foreach ($feature in @($template.features)) {
+        $featureId = [int](Add-Item -Type 'Feature' -Title (Get-ItemTitle $feature) -ParentId $epicId).id
 
-    foreach ($feature in $template.features) {
-        $featureDescription = ''
-        if ($feature.PSObject.Properties.Name -contains 'description') {
-            $featureDescription = [string]$feature.description
-        }
+        $stories = foreach ($story in (Get-ItemChildren $feature 'userStories')) {
+            $storyId = [int](Add-Item -Type 'User Story' -Title (Get-ItemTitle $story) -ParentId $featureId).id
 
-        $newFeature = New-OrMockWorkItem -Type 'Feature' -Title ([string]$feature.title) -Description $featureDescription -ParentId $epicId -Tags $baseTags
-        $featureId  = [int]$newFeature.id
-
-        $createdStories = [System.Collections.Generic.List[object]]::new()
-
-        foreach ($rawStory in $feature.userStories) {
-            $story = Normalize-Story -Story $rawStory
-            $newStory = New-OrMockWorkItem -Type 'User Story' -Title $story.title -Description $story.description -ParentId $featureId -Tags $baseTags
-            $storyId  = [int]$newStory.id
-
-            $createdTasks = [System.Collections.Generic.List[object]]::new()
-
-            foreach ($task in $story.tasks) {
-                $taskTitle = if ($task -is [string]) { [string]$task } else { [string]$task.title }
-                if (-not $taskTitle) { continue }
-
-                $newTask = New-OrMockWorkItem -Type 'Task' -Title $taskTitle -Description '' -ParentId $storyId -Tags $baseTags
-                $createdTasks.Add([pscustomobject]@{ Id = [int]$newTask.id; Title = $taskTitle }) | Out-Null
+            $tasks = foreach ($task in (Get-ItemChildren $story 'tasks')) {
+                $taskId = [int](Add-Item -Type 'Task' -Title (Get-ItemTitle $task) -ParentId $storyId).id
+                [pscustomobject]@{ Id = $taskId; Title = (Get-ItemTitle $task) }
             }
 
-            $createdStories.Add([pscustomobject]@{
-                Id    = $storyId
-                Title = $story.title
-                Tasks = $createdTasks.ToArray()
-            }) | Out-Null
+            [pscustomobject]@{ Id = $storyId; Title = (Get-ItemTitle $story); Tasks = @($tasks) }
         }
 
-        $createdFeatures.Add([pscustomobject]@{
-            Id                = $featureId
-            TemplateFeatureId = [string]$feature.id
-            Title             = [string]$feature.title
-            UserStories       = $createdStories.ToArray()
-        }) | Out-Null
+        [pscustomobject]@{ Id = $featureId; Title = (Get-ItemTitle $feature); UserStories = @($stories) }
     }
 
     return [pscustomobject]@{
         EpicId    = $epicId
         EpicTitle = $EpicTitle
         DryRun    = [bool]$DryRun
-        Features  = $createdFeatures.ToArray()
+        Features  = @($features)
     }
 }
 
-Export-ModuleMember -Function Normalize-Story, New-WorkItem, Get-TeamDefaultAreaPath, Invoke-BacklogHierarchyCreation
+Export-ModuleMember -Function Get-ItemTitle, Get-ItemChildren, New-WorkItem, Invoke-BacklogHierarchyCreation

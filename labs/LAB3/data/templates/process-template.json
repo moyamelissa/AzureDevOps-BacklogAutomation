@@ -1,75 +1,58 @@
 {
-  "templateName": "Prescriptive Onboarding",
+  "templateName": "Partner Onboarding",
   "version": "1.0.0",
-  "parentEpicId": 0,
-  "decisionOutcome": {
-    "fieldRefName": "Custom.DecisionResult",
-    "pendingValue": "Pending",
-    "yesValue": "Yes",
-    "noValue": "No"
-  },
   "epic": {
-    "title": "[ONBOARDING NAME]",
-    "description": "",
-    "tags": []
+    "title": "[CODE]-Onboarding-[PARTNER]",
+    "description": ""
   },
+  "tags": ["Partner Onboarding"],
   "features": [
     {
-      "sourceId": "2",
-      "title": "Step 1 - Confirm the group is ready",
+      "id": "F1",
+      "title": "Production Site A ([DEPTNAME])",
       "description": "",
-      "tags": "Phase 1 - Readiness",
       "userStories": [
-        { "sourceId": "3", "title": "Confirm the security group is onboarded to the access model", "description": "", "tags": "Provisioning Team" },
-        { "sourceId": "4", "title": "Confirm the approver is identified", "description": "", "tags": "Provisioning Team" }
+        { "title": "Core server build", "description": "", "tasks": [ { "title": "Install platform on core server" } ] },
+        { "title": "Gateway server build", "description": "", "tasks": [ { "title": "Install platform on gateway server" } ] }
       ]
     },
     {
-      "sourceId": "5",
-      "title": "Step 2 - Confirm administrator credentials",
+      "id": "F2",
+      "title": "Infrastructure readiness",
       "description": "",
-      "tags": "Phase 2 - Access Readiness",
       "userStories": [
-        { "sourceId": "6", "title": "Confirm administrators have hardware tokens", "description": "", "tags": "Provisioning Team" },
-        { "sourceId": "7", "title": "Confirm administrator accounts are separate from daily accounts", "description": "", "tags": "Provisioning Team" }
+        { "title": "Add new configuration items to monthly vulnerability scans", "description": "", "tasks": [] },
+        { "title": "Request certificates for Site A servers", "description": "", "tasks": [] },
+        { "title": "Request certificates for Site B servers", "description": "", "tasks": [] }
       ]
     },
     {
-      "sourceId": "8",
-      "title": "Step 3 - Configure access",
+      "id": "F3",
+      "title": "Production Site B ([DEPTNAME])",
       "description": "",
-      "tags": "Phase 3 - Configuration",
       "userStories": [
-        { "sourceId": "9", "title": "Configure the access groups", "description": "", "tags": "Operations Team" }
-      ]
-    }
-  ],
-  "decisionRules": [
-    {
-      "key": "decision-01",
-      "sourceStoryIds": ["3", "4"],
-      "anchorSourceId": "4",
-      "behavior": "AllYesOtherwiseAnyNo",
-      "yesTasks": [
-        { "title": "Notify the approver that the group will be onboarded", "description": "", "tags": "Provisioning Team" },
-        { "title": "Record the onboarding activity", "description": "", "tags": "Provisioning Team" }
-      ],
-      "noTasks": [
-        { "title": "Open a governance ticket for model onboarding", "description": "", "tags": "Provisioning Team" },
-        { "title": "Record the ticket reference", "description": "", "tags": "Provisioning Team" },
-        { "title": "Wait for the governance decision", "description": "", "tags": "Provisioning Team" },
-        { "title": "Return the governance outcome to the provisioning team", "description": "", "tags": "Governance" }
+        { "title": "Core server build", "description": "", "tasks": [ { "title": "Install platform on core server" } ] },
+        { "title": "Gateway server build", "description": "", "tasks": [ { "title": "Install platform on gateway server" } ] }
       ]
     },
     {
-      "key": "decision-02",
-      "sourceStoryIds": ["7"],
-      "anchorSourceId": "7",
-      "behavior": "AllYesOtherwiseAnyNo",
-      "yesTasks": [],
-      "noTasks": [
-        { "title": "Schedule a hardware token issuance session", "description": "", "tags": "Provisioning Team" },
-        { "title": "Record the outcome", "description": "", "tags": "Provisioning Team" }
+      "id": "F4",
+      "title": "Active directory preparation",
+      "description": "",
+      "userStories": [
+        { "title": "Request account reconciliation on partner domain", "description": "", "tasks": [] },
+        { "title": "GPO updates for remote sessions", "description": "", "tasks": [] },
+        { "title": "Request flows to domain controllers", "description": "", "tasks": [] }
+      ]
+    },
+    {
+      "id": "F5",
+      "title": "Monitoring and logs",
+      "description": "",
+      "userStories": [
+        { "title": "Submit monitoring request for new servers", "description": "", "tasks": [] },
+        { "title": "Configure log backups on Site A servers", "description": "", "tasks": [] },
+        { "title": "Configure log backups on Site B servers", "description": "", "tasks": [] }
       ]
     }
   ]
