@@ -4,11 +4,13 @@ Three hands-on labs for automating Azure DevOps backlogs with PowerShell. Each o
 
 Work through them in order. Each lab adds one idea to the one before it.
 
-| Lab | Concept | Difficulty | Time | Start here |
-| --- | --- | --- | --- | --- |
-| [LAB1](LAB1/README.md) | Turn a JSON file into a backlog structure, repeatably through a pipeline | Starter | ~30 min | Yes |
-| [LAB2](LAB2/README.md) | Drive the template from a lookup table, and apply tags from a separate tag list | Intermediate | ~45 min | After LAB1 |
-| [LAB3](LAB3/README.md) | Keep decision state in Azure DevOps: a decision record, Related-link markers, and a webhook-driven sync | Advanced | ~90 min + setup | After LAB2 |
+**Table 1 - Labs at a glance**
+
+| Lab | Concept | Difficulty |
+| --- | --- | --- |
+| [LAB1](LAB1/README.md) | Turn a JSON file into a backlog structure, repeatably through a pipeline | Starter |
+| [LAB2](LAB2/README.md) | Drive the template from a lookup table, and apply tags from a separate tag list | Intermediate |
+| [LAB3](LAB3/README.md) | Keep decision state in Azure DevOps: a decision record, Related-link markers, and a webhook-driven sync | Advanced |
 
 ## What every lab has
 
